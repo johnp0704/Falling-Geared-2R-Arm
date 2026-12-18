@@ -21,17 +21,18 @@ renderer = mujoco.Renderer(model, H, W) #built-in renderer
 font = ImageFont.load_default(size=24) #font size
 
 # Frames
-labels = {"a": "(a) open leads", "b": "(b) shorted leads", "c": "(c) held, shorted at t=1 s"} #sim labels
+runs = [("a", G, "(a) open leads"), ("b", G, "(b) shorted leads"), ("c", G, "(c) held, shorted at t=1 s"), #d3 cases
+        ("b", 10, "(b) shorted, G = 10"), ("b", 50, "(b) shorted, G = 50"), ("b", 100, "(b) shorted, G = 100")] #d6 gear ratios
 every = int(round(1 / (FPS*DT))) #sim steps per video frame
 frames = [] #frames list
-for case in "abc": #for each scenario
-    s = simulate(case, G) #run simulation
+for case, g, label in runs: #for each scenario
+    s = simulate(case, g) #run simulation
     for k in range(0, len(s["t"]), every): #for 10 seconds at each case
-        data.qpos[:] = s["q"][k] #get joint data
+        data.qpos[:] = s["q"][k] #get joint data, same links for every G so one model renders all
         mujoco.mj_forward(model, data) #place the links at the recorded angles
         renderer.update_scene(data, camera=cam) #update renderer
         img = Image.fromarray(renderer.render()) #update image
-        ImageDraw.Draw(img).text((10, 10), f"{labels[case]}   t = {s['t'][k]:.2f} s", fill="white", font=font) #case and time label
+        ImageDraw.Draw(img).text((10, 10), f"{label}   t = {s['t'][k]:.2f} s", fill="white", font=font) #case and time label
         frames.append(np.array(img)) #append the frame
 renderer.close() #end rendering
 media.write_video(os.path.join(HERE, "D3_cases.mp4"), frames, fps=FPS) #write video file
